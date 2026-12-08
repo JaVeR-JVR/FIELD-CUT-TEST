@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat source/part-*.b64 > /tmp/field-cut-site.b64
+          for part in source/part-*.b64; do tr -d '\\r\\n' < "$part"; done > /tmp/field-cut-site.b64
           echo '976f54bc766ce461380460c860b8cfff83616d031b22175da7b5191f4dd7c280  /tmp/field-cut-site.b64' | sha256sum --check -
           mkdir -p dist
           base64 --decode /tmp/field-cut-site.b64 | gzip --decompress | tar --extract --file=- --directory=dist
