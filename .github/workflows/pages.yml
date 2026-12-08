@@ -32,7 +32,15 @@ jobs:
           for part in source/part-*.b64; do
             case "$part" in
               source/part-02.b64)
-                for fix in source/part-02-fix-*.b64; do tr -d '\012\015' < "$fix"; done
+                for fix in source/part-02-fix-*.b64; do
+                  case "$fix" in
+                    source/part-02-fix-02.b64)
+                      for sub in source/part-02-fix-02-sub-*.b64; do tr -d '\012\015' < "$sub"; done
+                      ;;
+                    source/part-02-fix-02-sub-*.b64) ;;
+                    *) tr -d '\012\015' < "$fix" ;;
+                  esac
+                done
                 ;;
               source/part-02-fix-*.b64) ;;
               *) tr -d '\012\015' < "$part" ;;
