@@ -29,8 +29,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cat source/part-*.b64 > /tmp/field-cut-site.b64
+          echo '976f54bc766ce461380460c860b8cfff83616d031b22175da7b5191f4dd7c280  /tmp/field-cut-site.b64' | sha256sum --check -
           mkdir -p dist
-          cat source/part-*.b64 | base64 --decode | gzip --decompress | tar --extract --file=- --directory=dist
+          base64 --decode /tmp/field-cut-site.b64 | gzip --decompress | tar --extract --file=- --directory=dist
           test -s dist/index.html
           test -s dist/app.js
           test -s dist/styles.css
