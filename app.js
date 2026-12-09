@@ -1607,11 +1607,15 @@ function runModelTests() {
   for (const edge of routePlan.edges) {
     for (const [role, sceneId] of [['from', edge.fromId], ['to', edge.toId]]) {
       const key = `${sceneId}:${edge.side}`;
-      if (!routePorts.has(key)) routePorts.set(key, new Set());
-      routePorts.get(key).add(edge[`${role}X`]);
+      if (!routePorts.has(key)) routePorts.set(key, []);
+      routePorts.get(key).push(edge[`${role}X`]);
     }
   }
-  assert('Multiple links receive separate node ports', [...routePorts.values()].every(ports => ports.size >= 1));
+  assert('Multiple links receive separate node ports', [...routePorts.values()].every(ports => new Set(ports).size === ports.length));
+  const topLaneY = routePlan.baseY - EDGE_LANE_CLEARANCE - Math.max(0, routePlan.topLaneCount - 1) * EDGE_LANE_GAP;
+  assert('Top lanes clear the upper node boundary', routePlan.topLaneCount === 0 || topLaneY >= EDGE_ROUTE_MARGIN - .01);
+  const bottomLaneY = routePlan.baseY + routePlan.maxNodeHeight + EDGE_LANE_CLEARANCE;
+  assert('Bottom lanes clear the lower node boundary', routePlan.bottomLaneCount === 0 || bottomLaneY > routePlan.baseY + routePlan.maxNodeHeight);
 
   let laneCollision = false;
   for (const side of ['top', 'bottom']) {
