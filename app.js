@@ -21,18 +21,10 @@ const NODE_EXPANDED_H = 286;
 const SLOT_X = 320;
 const ORIGIN_X = 72;
 const ORIGIN_Y = 74;
-const EDGE_LANE_GAP = 34;
-const EDGE_LANE_CLEARANCE = 38;
-const EDGE_TRACK_GAP = 16;
-const EDGE_PORT_INSET = 18;
-const EDGE_ROUTE_MARGIN = 48;
-let mapGeometry = null;
 const EXTRA_LINKS = [
   { id: 'X-LINK-01', fromId: 'S01', toId: 'S05', color: '#d9a2ab' },
   { id: 'X-LINK-02', fromId: 'S03', toId: 'S08', color: '#90a7a0' },
-  { id: 'X-LINK-03', fromId: 'S02', toId: 'S07', color: '#c8a675' },
-  { id: 'X-LINK-04', fromId: 'S08', toId: 'S02', color: '#a69ac8' },
-  { id: 'X-LINK-05', fromId: 'S06', toId: 'S01', color: '#8faeb0' }
+  { id: 'X-LINK-03', fromId: 'S02', toId: 'S07', color: '#c8a675' }
 ];
 const ENGINE_INFO = {
   dndkit: {
@@ -167,138 +159,21 @@ function makeScenes(count) {
   });
 }
 
-function buildEdgeLayout(scenes = state.scenes, connections = state.connections, expandedSceneId = state.expandedSceneId) {
-  const indexById = new Map(scenes.map((scene, index) => [scene.id, index]));
-  const edges = [];
-
-  for (let index = 0; index < scenes.length - 1; index++) {
-    edges.push({
-      key: `MAIN:${scenes[index].id}:${scenes[index + 1].id}`,
-      primary: true,
-      fromId: scenes[index].id,
-      toId: scenes[index + 1].id,
-      fromIndex: index,
-      toIndex: index + 1,
-      side: 'bottom'
-    });
-  }
-
-  for (const link of connections || []) {
-    const fromIndex = indexById.get(link.fromId);
-    const toIndex = indexById.get(link.toId);
-    if (fromIndex == null || toIndex == null || fromIndex === toIndex) continue;
-    edges.push({
-      key: `EXTRA:${link.id}`,
-      primary: false,
-      link,
-      fromId: link.fromId,
-      toId: link.toId,
-      fromIndex,
-      toIndex,
-      side: toIndex < fromIndex ? 'top' : 'bottom'
-    });
-  }
-
-  const endpointGroups = new Map();
-  for (const edge of edges) {
-    for (const endpoint of [
-      { id: edge.fromId, role: 'from', otherIndex: edge.toIndex },
-      { id: edge.toId, role: 'to', otherIndex: edge.fromIndex }
-    ]) {
-      const key = `${endpoint.id}\u0000${edge.side}`;
-      if (!endpointGroups.has(key)) endpointGroups.set(key, []);
-      endpointGroups.get(key).push({ edge, role: endpoint.role, otherIndex: endpoint.otherIndex });
-    }
-  }
-
-  for (const [key, endpoints] of endpointGroups) {
-    const split = key.lastIndexOf('\u0000');
-    const sceneId = key.slice(0, split);
-    const side = key.slice(split + 1);
-    const sceneIndex = indexById.get(sceneId);
-    endpoints.sort((a, b) =>
-      a.otherIndex - b.otherIndex ||
-      a.edge.key.localeCompare(b.edge.key) ||
-      a.role.localeCompare(b.role)
-    );
-    endpoints.forEach((endpoint, index) => {
-      const offset = endpoints.length === 1
-        ? NODE_W / 2
-        : EDGE_PORT_INSET + index * (NODE_W - EDGE_PORT_INSET * 2) / (endpoints.length - 1);
-      endpoint.edge[`${endpoint.role}X`] = ORIGIN_X + sceneIndex * SLOT_X + offset;
-    });
-  }
-
-  const laneEnds = { top: [], bottom: [] };
-  for (const side of ['top', 'bottom']) {
-    const sideEdges = edges
-      .filter(edge => edge.side === side)
-      .sort((a, b) =>
-        Math.min(a.fromX, a.toX) - Math.min(b.fromX, b.toX) ||
-        Math.max(a.fromX, a.toX) - Math.max(b.fromX, b.toX) ||
-        a.key.localeCompare(b.key)
-      );
-    for (const edge of sideEdges) {
-      const left = Math.min(edge.fromX, edge.toX);
-      const right = Math.max(edge.fromX, edge.toX);
-      let lane = 0;
-      while (lane < laneEnds[side].length && left <= laneEnds[side][lane] + EDGE_TRACK_GAP) lane++;
-      if (lane === laneEnds[side].length) laneEnds[side].push(right);
-      else laneEnds[side][lane] = right;
-      edge.lane = lane;
-    }
-  }
-
-  const topLaneCount = laneEnds.top.length;
-  const bottomLaneCount = laneEnds.bottom.length;
-  const maxNodeHeight = scenes.some(scene => scene.id === expandedSceneId) ? NODE_EXPANDED_H : NODE_H;
-  const verticalOffset = topLaneCount
-    ? Math.max(0, EDGE_ROUTE_MARGIN + EDGE_LANE_CLEARANCE + (topLaneCount - 1) * EDGE_LANE_GAP - ORIGIN_Y)
-    : 0;
-  const baseY = ORIGIN_Y + verticalOffset;
-  const bottomEdgeY = baseY + maxNodeHeight;
-
-  for (const edge of edges) {
-    const top = edge.side === 'top';
-    edge.from = {
-      x: edge.fromX,
-      y: baseY + (top ? 0 : (edge.fromId === expandedSceneId ? NODE_EXPANDED_H : NODE_H))
-    };
-    edge.to = {
-      x: edge.toX,
-      y: baseY + (top ? 0 : (edge.toId === expandedSceneId ? NODE_EXPANDED_H : NODE_H))
-    };
-    edge.laneY = top
-      ? baseY - EDGE_LANE_CLEARANCE - edge.lane * EDGE_LANE_GAP
-      : bottomEdgeY + EDGE_LANE_CLEARANCE + edge.lane * EDGE_LANE_GAP;
-  }
-
-  const count = scenes.length;
-  const maxNodeRight = count ? ORIGIN_X + (count - 1) * SLOT_X + NODE_W : ORIGIN_X;
-  const width = Math.max(320, maxNodeRight + ORIGIN_X + EDGE_ROUTE_MARGIN);
-  const height = Math.max(
-    ORIGIN_Y + NODE_H + EDGE_ROUTE_MARGIN,
-    bottomEdgeY + EDGE_LANE_CLEARANCE + Math.max(0, bottomLaneCount - 1) * EDGE_LANE_GAP + EDGE_ROUTE_MARGIN
-  );
-  return { edges, topLaneCount, bottomLaneCount, verticalOffset, baseY, width, height, maxNodeHeight };
-}
-
 function slotForIndex(index) {
-  if (!mapGeometry) mapGeometry = buildEdgeLayout();
-  return { x: ORIGIN_X + index * SLOT_X, y: ORIGIN_Y + mapGeometry.verticalOffset };
+  return { x: ORIGIN_X + index * SLOT_X, y: ORIGIN_Y };
 }
 
 function worldSize(count = state.scenes.length) {
-  if (!mapGeometry) mapGeometry = buildEdgeLayout();
-  const width = count === state.scenes.length
-    ? mapGeometry.width
-    : Math.max(320, ORIGIN_X * 2 + count * NODE_W + Math.max(0, count - 1) * (SLOT_X - NODE_W) + EDGE_ROUTE_MARGIN * 2);
-  return { width, height: mapGeometry.height };
+  const expandedHeight = state.expandedSceneId ? NODE_EXPANDED_H : NODE_H;
+  return {
+    width: ORIGIN_X * 2 + count * NODE_W + Math.max(0, count - 1) * (SLOT_X - NODE_W) + 80,
+    height: ORIGIN_Y * 2 + expandedHeight + 80
+  };
 }
 
 function positionOfScene(sceneId) {
   const index = state.scenes.findIndex(scene => scene.id === sceneId);
-  return index < 0 ? slotForIndex(0) : slotForIndex(index);
+  return index < 0 ? { x: ORIGIN_X, y: ORIGIN_Y } : slotForIndex(index);
 }
 
 function createNode(scene, index) {
@@ -501,23 +376,18 @@ function setupProjectPreview() {
 }
 
 function setWorldDimensions() {
-  mapGeometry = buildEdgeLayout();
   const size = worldSize();
-  const scaledWidth = size.width * state.zoom;
-  const scaledHeight = size.height * state.zoom;
   world.style.width = `${size.width}px`;
   world.style.height = `${size.height}px`;
-  world.style.left = `${Math.max(0, (viewport.clientWidth - scaledWidth) / 2)}px`;
-  world.style.top = `${Math.max(0, (viewport.clientHeight - scaledHeight) / 2)}px`;
   edgesLayer.setAttribute('width', size.width);
   edgesLayer.setAttribute('height', size.height);
   edgesLayer.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`);
-  worldSpacer.style.width = `${Math.max(viewport.clientWidth, Math.ceil(scaledWidth))}px`;
-  worldSpacer.style.height = `${Math.max(viewport.clientHeight, Math.ceil(scaledHeight))}px`;
+  worldSpacer.style.width = `${Math.max(viewport.clientWidth, Math.ceil(size.width * state.zoom))}px`;
+  worldSpacer.style.height = `${Math.max(viewport.clientHeight, Math.ceil(size.height * state.zoom))}px`;
   world.style.transform = `scale(${state.zoom})`;
   $('#zoomValue').textContent = `${Math.round(state.zoom * 100)}%`;
   const nodeCount = $('#nodeCount');
-  if (nodeCount) nodeCount.textContent = `${String(state.scenes.length).padStart(2, '0')} NODES / TOP + BOTTOM ROUTING`;
+  if (nodeCount) nodeCount.textContent = `${String(state.scenes.length).padStart(2, '0')} NODES / ONE HORIZONTAL ROW`;
 }
 
 function animatePosition(element, firstRect, lastRect) {
@@ -541,7 +411,6 @@ function animatePosition(element, firstRect, lastRect) {
 }
 
 function syncNodePositions({ animate = false, sourceId = null, firstRects = null } = {}) {
-  setWorldDimensions();
   const before = firstRects || (animate ? captureNodeRects(sourceId) : null);
   if (animate && before) {
     // Capture the current visual position first, then remove an older FLIP effect
@@ -600,28 +469,19 @@ function captureNodeRects(skipId = null) {
   return result;
 }
 
-function worldOffset() {
-  return {
-    x: parseFloat(world.style.left) || 0,
-    y: parseFloat(world.style.top) || 0
-  };
-}
-
 function worldPointFromClient(clientX, clientY) {
   const rect = viewport.getBoundingClientRect();
-  const offset = worldOffset();
   return {
-    x: (clientX - rect.left - viewport.clientLeft + viewport.scrollLeft - offset.x) / state.zoom,
-    y: (clientY - rect.top - viewport.clientTop + viewport.scrollTop - offset.y) / state.zoom
+    x: (clientX - rect.left - viewport.clientLeft + viewport.scrollLeft) / state.zoom,
+    y: (clientY - rect.top - viewport.clientTop + viewport.scrollTop) / state.zoom
   };
 }
 
 function clientPointFromWorld(worldX, worldY) {
   const rect = viewport.getBoundingClientRect();
-  const offset = worldOffset();
   return {
-    x: rect.left + viewport.clientLeft + offset.x + worldX * state.zoom - viewport.scrollLeft,
-    y: rect.top + viewport.clientTop + offset.y + worldY * state.zoom - viewport.scrollTop
+    x: rect.left + viewport.clientLeft + worldX * state.zoom - viewport.scrollLeft,
+    y: rect.top + viewport.clientTop + worldY * state.zoom - viewport.scrollTop
   };
 }
 
@@ -868,61 +728,15 @@ function updateEngineDescription(engine) {
   }));
 }
 
-function roundedEdgePath(points) {
-  const clean = [];
-  for (const point of points) {
-    const previous = clean[clean.length - 1];
-    if (previous && Math.abs(previous.x - point.x) < .01 && Math.abs(previous.y - point.y) < .01) continue;
-    clean.push(point);
-    while (clean.length >= 3) {
-      const a = clean[clean.length - 3];
-      const b = clean[clean.length - 2];
-      const c = clean[clean.length - 1];
-      const sameX = Math.abs(a.x - b.x) < .01 && Math.abs(b.x - c.x) < .01;
-      const sameY = Math.abs(a.y - b.y) < .01 && Math.abs(b.y - c.y) < .01;
-      if (sameX || sameY) clean.splice(clean.length - 2, 1);
-      else break;
-    }
-  }
-  if (!clean.length) return '';
-  if (clean.length === 1) return `M ${clean[0].x} ${clean[0].y}`;
-  let path = `M ${clean[0].x} ${clean[0].y}`;
-  for (let index = 1; index < clean.length - 1; index++) {
-    const previous = clean[index - 1];
-    const current = clean[index];
-    const next = clean[index + 1];
-    const beforeLength = Math.hypot(previous.x - current.x, previous.y - current.y);
-    const afterLength = Math.hypot(next.x - current.x, next.y - current.y);
-    const radius = Math.min(10, beforeLength / 2, afterLength / 2);
-    if (radius < 1) {
-      path += ` L ${current.x} ${current.y}`;
-      continue;
-    }
-    const before = {
-      x: current.x + (previous.x - current.x) / beforeLength * radius,
-      y: current.y + (previous.y - current.y) / beforeLength * radius
-    };
-    const after = {
-      x: current.x + (next.x - current.x) / afterLength * radius,
-      y: current.y + (next.y - current.y) / afterLength * radius
-    };
-    path += ` L ${before.x} ${before.y} Q ${current.x} ${current.y} ${after.x} ${after.y}`;
-  }
-  const last = clean[clean.length - 1];
-  path += ` L ${last.x} ${last.y}`;
-  return path;
-}
-
 function drawEdges() {
   if (state.engine === 'sortable') {
+    // Keep keyed SVG nodes and <defs> alive while the grid comparator is active.
     edgesLayer.style.visibility = 'hidden';
     $('#connectionState').textContent = `${state.connections.length} ID LINKS / HIDDEN IN GRID MODE`;
     return;
   }
   edgesLayer.style.visibility = 'visible';
-  const geometry = mapGeometry || (mapGeometry = buildEdgeLayout());
   const live = new Set();
-
   const createPath = (id, className) => {
     let path = edgeElements.get(id);
     if (!path) {
@@ -935,58 +749,53 @@ function drawEdges() {
     }
     return path;
   };
-
-  const pointFor = (sceneId) => {
-    const slot = positionOfScene(sceneId);
-    if (state.transaction?.sourceId === sceneId) {
+  const pointFor = sceneId => {
+    const element = nodeElements.get(sceneId);
+    if (state.transaction?.sourceId === sceneId && element) {
       return {
-        x: state.transaction.currentX ?? slot.x,
-        y: state.transaction.currentY ?? slot.y
+        x: state.transaction.currentX ?? (parseFloat(element.style.left) || 0),
+        y: state.transaction.currentY ?? (parseFloat(element.style.top) || 0)
       };
     }
-    return slot;
+    return positionOfScene(sceneId);
+  };
+  const curveBetween = (from, to) => {
+    const x1 = from.x + NODE_W / 2;
+    const y1 = from.y + NODE_H / 2;
+    const x2 = to.x + NODE_W / 2;
+    const y2 = to.y + NODE_H / 2;
+    const bend = Math.max(38, Math.abs(x2 - x1) * .42);
+    const direction = x2 >= x1 ? 1 : -1;
+    return `M ${x1} ${y1} C ${x1 + bend * direction} ${y1}, ${x2 - bend * direction} ${y2}, ${x2} ${y2}`;
   };
 
-  for (const edge of geometry.edges) {
-    const id = edge.key;
+  for (let index = 0; index < state.scenes.length - 1; index++) {
+    const from = state.scenes[index];
+    const to = state.scenes[index + 1];
+    const id = `MAIN:${from.id}:${to.id}`;
     live.add(id);
-    const fromNode = pointFor(edge.fromId);
-    const toNode = pointFor(edge.toId);
-    const from = {
-      x: fromNode.x + (edge.fromX - (ORIGIN_X + edge.fromIndex * SLOT_X)),
-      y: fromNode.y + (edge.side === 'top' ? 0 : (edge.fromId === state.expandedSceneId ? NODE_EXPANDED_H : NODE_H))
-    };
-    const to = {
-      x: toNode.x + (edge.toX - (ORIGIN_X + edge.toIndex * SLOT_X)),
-      y: toNode.y + (edge.side === 'top' ? 0 : (edge.toId === state.expandedSceneId ? NODE_EXPANDED_H : NODE_H))
-    };
-    const pathData = roundedEdgePath([
-      from,
-      { x: from.x, y: edge.laneY },
-      { x: to.x, y: edge.laneY },
-      to
-    ]);
-    const path = createPath(id, edge.primary ? 'edge-primary' : 'edge-extra');
-    path.setAttribute('d', pathData);
-    path.dataset.edgeSide = edge.side;
-    path.dataset.edgeLane = String(edge.lane);
-    path.setAttribute('fill', 'none');
-    if (!edge.primary) path.setAttribute('stroke', edge.link.color || '#d9a2ab');
+    createPath(id, 'edge-primary').setAttribute('d', curveBetween(pointFor(from.id), pointFor(to.id)));
   }
-
+  for (const link of state.connections) {
+    if (!nodeElements.has(link.fromId) || !nodeElements.has(link.toId)) continue;
+    const id = `EXTRA:${link.id}`;
+    live.add(id);
+    const path = createPath(id, 'edge-extra');
+    path.setAttribute('stroke', link.color);
+    path.setAttribute('d', curveBetween(pointFor(link.fromId), pointFor(link.toId)));
+  }
   for (const [id, element] of edgeElements) {
     if (!live.has(id)) {
       element.remove();
       edgeElements.delete(id);
     }
   }
-  $('#connectionState').textContent = `${state.connections.length} ID LINKS / ${geometry.topLaneCount} TOP + ${geometry.bottomLaneCount} BOTTOM LANES`;
+  $('#connectionState').textContent = `${state.connections.length} ID LINKS`;
 }
 
 function renderAll({ preserveScroll = true } = {}) {
   const scroll = { left: viewport.scrollLeft, top: viewport.scrollTop };
   ensureNodeElements();
-  setWorldDimensions();
   if (state.engine !== 'sortable') {
     state.scenes.forEach(scene => {
       const element = nodeElements.get(scene.id);
@@ -1414,14 +1223,12 @@ function zoomAt(clientX, clientY, factor) {
   const rect = viewport.getBoundingClientRect();
   const localX = clientX - rect.left - viewport.clientLeft;
   const localY = clientY - rect.top - viewport.clientTop;
-  const previousOffset = worldOffset();
-  const worldX = (localX + viewport.scrollLeft - previousOffset.x) / oldZoom;
-  const worldY = (localY + viewport.scrollTop - previousOffset.y) / oldZoom;
+  const worldX = (localX + viewport.scrollLeft) / oldZoom;
+  const worldY = (localY + viewport.scrollTop) / oldZoom;
   state.zoom = nextZoom;
   setWorldDimensions();
-  const nextOffset = worldOffset();
-  viewport.scrollLeft = Math.max(0, nextOffset.x + worldX * nextZoom - localX);
-  viewport.scrollTop = Math.max(0, nextOffset.y + worldY * nextZoom - localY);
+  viewport.scrollLeft = Math.max(0, worldX * nextZoom - localX);
+  viewport.scrollTop = Math.max(0, worldY * nextZoom - localY);
   logEvent(`ZOOM / ${Math.round(nextZoom * 100)}%`);
 }
 
@@ -1468,10 +1275,6 @@ function setupViewportControls() {
   window.addEventListener('pointermove', onPanMove);
   window.addEventListener('pointerup', onPanEnd);
   window.addEventListener('pointercancel', onPanEnd);
-  window.addEventListener('resize', () => {
-    setWorldDimensions();
-    fitAll();
-  });
   window.addEventListener('keydown', event => {
     if (event.code === 'Space' && !event.repeat && !event.target.closest('input,textarea,select,button')) {
       state.spaceDown = true;
