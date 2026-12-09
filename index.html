@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="FIELD CUT interaction lab — isolated library experiments for live scene reordering.">
+  <title>FIELD CUT / INTERACTION LAB</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="https://javer-jvr.github.io/FIELD-CUT/" target="_blank" rel="noopener noreferrer">
+      <span class="brand-mark">FC</span>
+      <span><strong>FIELD CUT</strong><small>JVR / INTERACTION LAB</small></span>
+    </a>
+    <div class="top-meta"><span class="live-dot"></span> ISOLATED EXPERIMENTS <span class="separator">/</span> DEMO PROJECT DATA ONLY</div>
+    <a class="back-link" href="https://javer-jvr.github.io/FIELD-CUT/">← MAIN PRODUCT</a>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div class="eyebrow">ENGINEERING SANDBOX / 001</div>
+      <div class="intro-row">
+        <div>
+          <h1>LIVE SCENE<br><em>REORDER</em></h1>
+          <p class="intro-copy">A horizontal Director Node Map experiment. Compare drag engines on one long scene lane, expand scene details and fit all 50 / 100 nodes into one overview.</p>
+        </div>
+        <div class="intro-code"><span>FIELD CUT</span><b>TEST / 001</b><small>MODEL-FIRST · STABLE DOM · FLIP</small></div>
+      </div>
+    </section>
+
+    <section class="controls panel">
+      <div class="control-group engine-group">
+        <label for="engineSelect">DRAG ENGINE</label>
+        <select id="engineSelect">
+          <option value="dndkit">FRANKENSTEIN / dnd-kit + D3 Quadtree + FLIP</option>
+          <option value="sortable">SortableJS / swap thresholds</option>
+          <option value="pdd">Atlassian PDD / native drag lifecycle</option>
+          <option value="interact">interact.js / pointer action</option>
+          <option value="d3" selected>D3 drag + D3 Quadtree / horizontal sequence</option>
+          <option value="native">Native Pointer Events / baseline fallback</option>
+        </select>
+      </div>
+      <div class="control-group count-group">
+        <label for="sceneCount">SCENES</label>
+        <select id="sceneCount">
+          <option value="4">04</option>
+          <option value="8" selected>08</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+      <div class="control-actions">
+        <button class="tool-button" id="resetButton" type="button">RESET</button>
+        <button class="tool-button" id="runTestsButton" type="button">RUN MODEL TESTS</button>
+        <button class="tool-button primary" id="fastJumpButton" type="button">FAST JUMP → END</button>
+      </div>
+    </section>
+
+    <section class="node-map-panel panel" id="nodeMapPanel">
+      <header class="node-map-toolbar">
+        <div class="node-map-title">
+          <span class="eyebrow">DIRECTOR NODE MAP / HORIZONTAL SEQUENCE</span>
+          <strong>Scene nodes</strong>
+          <span class="node-count" id="nodeCount">08 NODES / ONE ROW</span>
+        </div>
+        <div class="node-map-actions">
+          <div class="zoom-tools">
+            <button class="tool-button square" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+            <span id="zoomValue">100%</span>
+            <button class="tool-button square" id="zoomIn" type="button" aria-label="Zoom in">+</button>
+            <button class="tool-button primary" id="zoomReset" type="button">FIT ALL / 50–100</button>
+          </div>
+          <button class="tool-button node-bar-toggle" id="nodeBarToggle" type="button" aria-expanded="true">COLLAPSE NODE BAR −</button>
+        </div>
+      </header>
+      <div class="node-map-body" id="nodeMapBody">
+        <div class="viewport" id="viewport" tabindex="0" aria-label="Horizontal scene node workspace. Hold Space and drag to pan.">
+          <div class="world-spacer" id="worldSpacer">
+            <div class="world" id="world">
+              <svg class="edges" id="edges" aria-hidden="true"></svg>
+              <div class="nodes-layer" id="nodesLayer"></div>
+            </div>
+          </div>
+          <div class="viewport-hint">DRAG ⠿ TO REORDER · OPEN NODE DETAILS WITH + <span>FIT ALL SHOWS 50 / 100 TOGETHER · SPACE + DRAG = PAN · ⌘/CTRL + WHEEL = ZOOM</span></div>
+        </div>
+        <div class="workspace-foot">
+          <span id="orderReadout">MODEL ORDER / S01 → S02 → S03 → S04 → S05 → S06 → S07 → S08</span>
+          <span id="dragStatus">IDLE</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="engine-description panel">
+      <div class="engine-ident">
+        <span class="eyebrow">ACTIVE IMPLEMENTATION</span>
+        <strong id="engineTitle">D3 / HORIZONTAL DRAG + QUADTREE</strong>
+      </div>
+      <p id="engineDescription">D3 drag owns the pointer gesture and container-relative coordinates. D3 Quadtree indexes a single horizontal row of scene slots; the shared transaction model updates order live, keeps keyed DOM nodes stable and rolls back on cancel.</p>
+      <div class="dependency-list" id="dependencyList"></div>
+    </section>
+
+    <section class="project-context" aria-label="FIELD CUT project context simulation">
+      <section class="panel media-pool-panel">
+        <div class="panel-heading project-panel-heading">
+          <span class="eyebrow">01 / MEDIA POOL</span>
+          <strong>Библиотека кадров</strong>
+          <span class="project-count" id="demoMediaCount">06 FILES</span>
+        </div>
+        <div class="demo-bin-row" id="demoBinList" aria-label="Media bins">
+          <button class="demo-bin active" data-demo-bin="all" type="button">ВСЕ МЕДИА <span>06</span></button>
+          <button class="demo-bin" data-demo-bin="A-CAM" type="button">A-CAM <span>03</span></button>
+          <button class="demo-bin" data-demo-bin="B-CAM" type="button">B-CAM <span>02</span></button>
+          <button class="demo-bin" data-demo-bin="selects" type="button">SELECTS <span>02</span></button>
+        </div>
+        <div class="demo-media-grid" id="demoMediaGrid"></div>
+        <div class="project-footnote">DEMO MEDIA / THE LAYOUT AND BIN MODEL FOLLOW THE MAIN FIELD CUT MEDIA POOL. SOURCE FILES ARE PLACEHOLDERS — NO REAL MEDIA IS READ.</div>
+      </section>
+
+      <section class="panel active-scene-panel">
+        <div class="panel-heading project-panel-heading">
+          <span class="eyebrow">02 / ASSEMBLY TIMELINE</span>
+          <strong id="activeSceneHeading">Активная сцена</strong>
+          <span class="project-count" id="activeSceneCount">04 SHOTS</span>
+        </div>
+        <div class="active-scene-meta" id="activeSceneMeta"></div>
+        <div class="scene-shot-track" id="sceneShotTrack"></div>
+        <div class="project-footnote">SELECT A NODE TO SWITCH THE ACTIVE SCENE · ADD A LIBRARY ITEM TO TEST THE SHOT COUNT AND NODE DETAIL UPDATE.</div>
+      </section>
+    </section>
+
+    <section class="timeline-mirror panel" aria-label="Live timeline order mirror">
+      <div class="panel-heading"><span class="eyebrow">LIVE ORDER MIRROR</span><strong>Same Scene ID model</strong></div>
+      <div class="timeline-mirror-list" id="timelineMirror"></div>
+    </section>
+
+    <section class="workspace-layout">
+      <aside class="side-column">
+        <section class="panel metrics-panel">
+          <div class="panel-heading"><span class="eyebrow">RUNTIME</span><strong>Live metrics</strong></div>
+          <div class="metrics-grid">
+            <div><span>MODEL REV</span><b id="modelRevision">000</b></div>
+            <div><span>REORDERS</span><b id="reorderCount">000</b></div>
+            <div><span>FRAMES</span><b id="frameCount">000</b></div>
+            <div><span>DB WRITES</span><b id="dbWrites">000</b></div>
+          </div>
+          <div class="metric-row"><span>TRANSACTION</span><b id="transactionState">IDLE</b></div>
+          <div class="metric-row"><span>ACTIVE SCENE</span><b id="activeScene">—</b></div>
+          <div class="metric-row"><span>DOM IDENTITY</span><b id="domIdentity">STABLE</b></div>
+          <div class="metric-row"><span>SVG CONNECTIONS</span><b id="connectionState">BOUND TO IDs</b></div>
+        </section>
+
+        <section class="panel log-panel">
+          <div class="panel-heading"><span class="eyebrow">EVENT TRACE</span><strong>Interaction log</strong><button id="clearLog" class="text-button" type="button">CLEAR</button></div>
+          <ol id="eventLog" class="event-log"><li><time>00:00:00</time><span>Lab initialized. Select an engine.</span></li></ol>
+        </section>
+
+        <section class="panel test-panel">
+          <div class="panel-heading"><span class="eyebrow">VALIDATION</span><strong>Model checks</strong></div>
+          <div id="testResults" class="test-results"><p>Run the checks to verify horizontal slot geometry, D3 nearest-slot parity, live order, stable IDs and rollback.</p></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel library-panel">
+      <div class="panel-heading"><span class="eyebrow">ENGINEERING NOTES</span><strong>Library roles / Frankenstein stack</strong></div>
+      <div class="library-grid">
+        <article><span class="lib-state active">HYBRID CORE</span><h3>dnd-kit DOM 0.5.3</h3><p>Pointer sensor and sortable lifecycle. Optimistic DOM sorting is disabled; one model-first transaction owns order changes.</p><a href="https://dndkit.com/quickstart/" target="_blank" rel="noopener noreferrer">VANILLA DOCS ↗</a></article>
+        <article><span class="lib-state active">ACTIVE MODE</span><h3>SortableJS 1.15.7</h3><p>Native list/grid sorting as a comparator. Swap thresholds and inverted swap zones are measured against the same Scene ID model.</p><a href="https://github.com/SortableJS/Sortable" target="_blank" rel="noopener noreferrer">SOURCE ↗</a></article>
+        <article><span class="lib-state active">ACTIVE MODE</span><h3>interact.js 1.10.28</h3><p>Pointer action and movement primitive. Collision and sequence mutation remain in the shared controller.</p><a href="https://interactjs.io/docs/" target="_blank" rel="noopener noreferrer">DOCS ↗</a></article>
+        <article><span class="lib-state active">ACTIVE MODE</span><h3>D3 drag 3.0.0</h3><p>Container-relative drag coordinates for HTML/SVG experiments. The test still normalizes screen coordinates into world coordinates.</p><a href="https://d3js.org/d3-drag" target="_blank" rel="noopener noreferrer">DOCS ↗</a></article>
+        <article><span class="lib-state active">ACTIVE MODE</span><h3>Pragmatic DnD 4.0.0</h3><p>Element adapter and monitor lifecycle. Native HTML drag is deliberately tested separately from Pointer Sensor behavior.</p><a href="https://atlassian.design/components/pragmatic-drag-and-drop/core-package" target="_blank" rel="noopener noreferrer">DOCS ↗</a></article>
+        <article><span class="lib-state active">HYBRID CORE</span><h3>D3 Quadtree 3.0.1</h3><p>Spatial index for nearest-slot lookup. It complements dnd-kit rather than replacing the Pointer Sensor or model transaction.</p><a href="https://d3js.org/d3-quadtree" target="_blank" rel="noopener noreferrer">DOCS ↗</a></article>
+        <article><span class="lib-state reference">REFERENCE</span><h3>Rete.js</h3><p>AreaPlugin and node-view architecture are documented for comparison. Not loaded as a runtime dependency: its official rendering integrations do not provide a drop-in Vanilla renderer for this application.</p><a href="https://retejs.org/docs/api/rete-area-plugin/" target="_blank" rel="noopener noreferrer">AREA API ↗</a></article>
+      </div>
+    </section>
+
+    <section class="panel warning-panel">
+      <strong>TEST DATA ONLY</strong>
+      <p>This site is isolated from FIELD CUT. No project, media or IndexedDB records from the main application are read. Only synthetic scene IDs and test order are stored in this origin's own IndexedDB database.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><span>FIELD CUT / JVR_PROD</span><span>EXPERIMENTAL LAB · NOT THE PRODUCTION MAP</span><a href="https://javer-jvr.github.io/FIELD-CUT/">RETURN TO FIELD CUT ↗</a></footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
