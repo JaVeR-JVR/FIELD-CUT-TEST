@@ -25,30 +25,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore static site
+      - name: Restore horizontal test lab
         shell: bash
         run: |
           set -euo pipefail
-          for part in source/part-*.b64; do
-            case "$part" in
-              source/part-02.b64)
-                for fix in source/part-02-fix-*.b64; do
-                  case "$fix" in
-                    source/part-02-fix-02.b64)
-                      for sub in source/part-02-fix-02-sub-*.b64; do tr -d '\012\015' < "$sub"; done
-                      ;;
-                    source/part-02-fix-02-sub-*.b64) ;;
-                    *) tr -d '\012\015' < "$fix" ;;
-                  esac
-                done
-                ;;
-              source/part-02-fix-*.b64) ;;
-              *) tr -d '\012\015' < "$part" ;;
-            esac
-          done > /tmp/field-cut-site.b64
-          echo '976f54bc766ce461380460c860b8cfff83616d031b22175da7b5191f4dd7c280  /tmp/field-cut-site.b64' | sha256sum --check -
+          cat source/site-v2-part-*.b64 | tr -d '\r\n' > /tmp/site-v2.b64
+          base64 --decode /tmp/site-v2.b64 > /tmp/site-v2.tar.gz
+          echo '37cb377a65ceb6560850f7dda0748cb1d0f461e9b3f04dcc66adac9b982b3cab  /tmp/site-v2.tar.gz' | sha256sum --check -
           mkdir -p dist
-          base64 --decode /tmp/field-cut-site.b64 | gzip --decompress | tar --extract --file=- --directory=dist
+          tar --extract --gzip --file=/tmp/site-v2.tar.gz --directory=dist
           test -s dist/index.html
           test -s dist/app.js
           test -s dist/styles.css

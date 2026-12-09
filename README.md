@@ -1,38 +1,27 @@
-# FIELD CUT / INTERACTION LAB
+# FIELD CUT / INTERACTION TEST LAB
 
-An isolated browser lab for evaluating live scene reordering techniques before any integration into the production FIELD CUT application.
+An isolated browser lab for testing scene reordering and node-map interaction. This repository does not contain production user media or production application state.
 
-## Live site
+## Current horizontal test build
+
+- Full-width Director Node Map panel directly below the main lab toolbar.
+- One horizontal scene lane rather than a 2D grid.
+- Scene-count test presets: 4, 8, 20, 50 and 100 nodes.
+- D3 is the default adapter: `d3-drag`, `d3-selection` and `d3-quadtree`.
+- D3 Quadtree indexes horizontal target slots; the application model remains responsible for the actual scene order and transaction.
+- `FIT ALL / 50–100` frames the complete horizontal sequence, including 100 nodes.
+- Individual nodes can expand into a full-width detail card with a compact shot list.
+- A synthetic media pool, media bins and an active-scene shot track reproduce the workflow shape of FIELD CUT without using real project data.
+- Alternative adapters remain available for comparison.
+
+## Test URL
 
 https://javer-jvr.github.io/FIELD-CUT-TEST/
 
-## What is being compared
+## Files in the deployed bundle
 
-- **Hybrid / dnd-kit + D3 Quadtree + WAAPI FLIP** — dnd-kit DOM sensor/lifecycle, application-owned transactional ordering, D3 spatial lookup, stable keyed DOM and FLIP motion.
-- **SortableJS** — sortable-list mechanics and swap thresholds.
-- **Atlassian Pragmatic Drag and Drop** — element adapter, drag handles, targets and monitors.
-- **interact.js** — pointer-driven element movement.
-- **D3 drag** — coordinate and subject/container model.
-- **Native Pointer Events** — reference implementation and fallback.
+The static app is stored as a checksummed compressed archive, split into `source/site-v2-part-*.b64`. GitHub Actions reconstructs the archive, verifies SHA-256, and deploys `index.html`, `app.js` and `styles.css` to Pages.
 
-The lab uses synthetic scenes only. It does not connect to production data or the production IndexedDB database.
+## Verification notes
 
-## Publish with GitHub Pages
-
-1. Open **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
-3. The workflow in `.github/workflows/pages.yml` extracts the static site and deploys it.
-
-## Source layout
-
-The deploy workflow reconstructs `index.html`, `app.js` and `styles.css` from the compressed source parts under `source/`. This keeps the experiment payload as a simple, reproducible archive while allowing Pages to publish a normal static site.
-
-The detailed generated source package and test notes are attached to the setup conversation. Update the source archive when changing the lab, then push to `main`.
-
-## Test status
-
-The Native Pointer Events baseline was exercised in headless Chromium, including long-distance reorder, 50 nodes, scroll/zoom, model/timeline consistency, stable DOM identity and cancel rollback. External CDN imports were unavailable in that test environment, so the third-party adapters and Safari have not yet been runtime-verified. Do not treat the availability of an adapter in the selector as proof that its browser integration has passed.
-
-## Safety boundary
-
-No production FIELD CUT files are imported or modified by this repository. Changes here are experimental until reviewed and explicitly ported to the production repository.
+Static checks cover JavaScript syntax, unique HTML IDs, direct DOM selectors, scene-count presets, default D3 selection and the horizontal 100-slot model. Real browser interaction, external CDN availability and Safari behavior still need hands-on testing on the deployed page.
