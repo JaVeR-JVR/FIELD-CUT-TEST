@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: field-cut-test-pages
   cancel-in-progress: true
 
 jobs:
@@ -19,11 +19,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
+      contents: write
       pages: write
       id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: true
 
       - name: Restore horizontal test lab
         shell: bash
@@ -38,14 +41,38 @@ jobs:
           test -s dist/app.js
           test -s dist/styles.css
 
+      - name: Sync the app to repository root
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp dist/index.html ./index.html
+          cp dist/app.js ./app.js
+          cp dist/styles.css ./styles.css
+          touch .nojekyll
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.html app.js styles.css .nojekyll
+
+          if git diff --cached --quiet; then
+            echo "Root files already match the deployed app."
+          else
+            git commit -m "Publish FIELD CUT test app at repository root [skip ci]"
+            git push origin HEAD:main
+          fi
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
       - name: Upload static site
+        id: upload
         uses: actions/upload-pages-artifact@v4
         with:
+          name: field-cut-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist
 
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: field-cut-pages-${{ github.run_id }}-${{ github.run_attempt }}
