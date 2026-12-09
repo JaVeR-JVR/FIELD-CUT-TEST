@@ -1411,8 +1411,8 @@ function zoomAt(clientX, clientY, factor) {
 
 function fitZoomFor(width, height, count = state.scenes.length) {
   const size = worldSize(count);
-  const availableWidth = Math.max(320, width - 44);
-  const availableHeight = Math.max(180, height - 42);
+  const availableWidth = Math.max(1, width - 44);
+  const availableHeight = Math.max(1, height - 42);
   return Math.min(1.35, availableWidth / size.width, availableHeight / size.height);
 }
 
